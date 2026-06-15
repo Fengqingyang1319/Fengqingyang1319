@@ -1,0 +1,22 @@
+{
+  "version": 1.0,
+  "last_updated": "2026-06-15T00:00:00Z",
+  "capital_management": {
+    "total_capital": 100,
+    "bnb_reserve_ratio": 0.40,
+    "max_position_size_u": 15,
+    "test_trade_size_u": 5
+  },
+  "risk_rules": {
+    "stop_loss_pct": 0.10,
+    "take_profit_pct": 0.25,
+    "max_daily_losses": 2,
+    "min_liquidity_u": 50000,
+    "max_buy_tax_pct": 10,
+    "max_sell_tax_pct": 10
+  },
+  "ai_learning": {
+    "reflection_interval_trades": 5,
+    "prompt_focus": "Preserve capital, avoid high slippage, cut losses quickly."
+  }
+}
