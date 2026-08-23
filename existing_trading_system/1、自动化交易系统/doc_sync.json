@@ -1,0 +1,21 @@
+{
+  "version": "1.0",
+  "_comment": "source = 单一真实来源（SSOT），mirrors 中的编号章节必须与之完全一致；编号章节由 heading_match.pattern 识别",
+  "heading_match": {
+    "pattern": "^#{1,6}\\s+(\\d+\\.\\s+.+)",
+    "flags": "multiline"
+  },
+  "pairs": [
+    {
+      "name": "动态权益配置文档同步",
+      "source": "DYNAMIC_EQUITY.md",
+      "mirrors": ["README.md"],
+      "description": "README.md 中 ## N. 编号章节必须与 DYNAMIC_EQUITY.md 保持一致"
+    }
+  ],
+  "install": {
+    "python_bin": "python3",
+    "skip_if_no_change": true,
+    "config_path": "doc_sync.json"
+  }
+}

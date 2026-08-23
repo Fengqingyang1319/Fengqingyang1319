@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>交易系统 · v4.1</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #e2e8f0;
+    overflow: hidden;
+  }
+  .card {
+    background: rgba(30, 41, 59, 0.85);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(148, 163, 184, 0.1);
+    border-radius: 24px;
+    padding: 48px 56px;
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.5);
+    text-align: center;
+    max-width: 520px;
+    width: 90%;
+  }
+  .logo {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 24px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    box-shadow: 0 10px 30px rgba(59, 130, 246, 0.35);
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .sub {
+    font-size: 15px;
+    color: #94a3b8;
+    margin-bottom: 32px;
+  }
+  .status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .status-item {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(148, 163, 184, 0.08);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: left;
+  }
+  .status-label {
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 4px;
+  }
+  .status-value {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .status-value.ok { color: #4ade80; }
+  .status-value.warn { color: #fbbf24; }
+  .status-value.info { color: #60a5fa; }
+  .btn {
+    display: inline-block;
+    width: 100%;
+    padding: 16px 32px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    box-shadow: 0 8px 24px rgba(59, 130, 246, 0.35);
+    text-decoration: none;
+  }
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(59, 130, 246, 0.5);
+  }
+  .tips {
+    margin-top: 28px;
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.7;
+  }
+  .checking::after {
+    content: '...';
+    animation: dots 1.2s steps(4, end) infinite;
+  }
+  @keyframes dots {
+    0%, 20% { content: '·'; }
+    40% { content: '··'; }
+    60%, 100% { content: '···'; }
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">📈</div>
+  <h1>全自动交易系统</h1>
+  <p class="sub">v4.1 高复利版 · 9部门AI团队协同</p>
+
+  <div class="status-grid" id="statusGrid">
+    <div class="status-item">
+      <div class="status-label">Web面板</div>
+      <div class="status-value info checking" id="st-panel">检测中</div>
+    </div>
+    <div class="status-item">
+      <div class="status-label">盯盘守护</div>
+      <div class="status-value info">launchd托管</div>
+    </div>
+    <div class="status-item">
+      <div class="status-label">交易模式</div>
+      <div class="status-value info" id="st-mode">DRY-RUN</div>
+    </div>
+    <div class="status-item">
+      <div class="status-label">实盘切换</div>
+      <div class="status-value info">8/11</div>
+    </div>
+  </div>
+
+  <a href="http://localhost:8090" class="btn" id="mainBtn" target="_self">
+    🚀 打开交易控制面板
+  </a>
+
+  <div class="tips">
+    💡 点击上方按钮进入完整控制面板<br>
+    系统后台自动运行中 · 关闭本页不影响交易
+  </div>
+</div>
+
+<script>
+  fetch('http://localhost:8090/', { method: 'HEAD' })
+    .then(r => {
+      const el = document.getElementById('st-panel');
+      el.classList.remove('checking');
+      if (r.ok) {
+        el.textContent = '运行中';
+        el.className = 'status-value ok';
+      } else { throw new Error(); }
+    })
+    .catch(() => {
+      const el = document.getElementById('st-panel');
+      el.classList.remove('checking');
+      el.textContent = '重启中';
+      el.className = 'status-value warn';
+      setTimeout(() => location.reload(), 3000);
+    });
+
+  const today = new Date().toISOString().slice(0, 10);
+  const liveDate = '2026-08-11';
+  const modeEl = document.getElementById('st-mode');
+  if (today < liveDate) {
+    modeEl.textContent = 'DRY-RUN 模拟';
+    modeEl.className = 'status-value warn';
+  } else {
+    modeEl.textContent = 'LIVE 实盘';
+    modeEl.className = 'status-value ok';
+  }
+</script>
+</body>
+</html>

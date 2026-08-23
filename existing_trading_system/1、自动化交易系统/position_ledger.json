@@ -1,0 +1,65 @@
+{
+  "version": "1.0",
+  "updated_at": "2026-08-07T15:59:32.736009",
+  "positions": [
+    {
+      "symbol": "SKHYNIXUSDT",
+      "direction": "short",
+      "entry_price": 1011.39,
+      "contracts": 0.35,
+      "position_value": 91.2,
+      "margin": 4.56,
+      "opened_at": "2026-08-07T11:40:00",
+      "order_id": "manual_init",
+      "status": "closed",
+      "closed_at": "2026-08-07T12:26:54.315879",
+      "close_price": 1011.39,
+      "close_pnl": 0.0,
+      "tags": [
+        "auto_trade_v2"
+      ],
+      "close_reason": "v4 ledger cleanup - API shows positionValue=0"
+    },
+    {
+      "symbol": "SKHYNIXUSDT",
+      "direction": "short",
+      "entry_price": 1003.4,
+      "contracts": 0.07,
+      "position_value": 70.2,
+      "margin": 3.51,
+      "opened_at": "2026-08-07T12:02:18.738464",
+      "order_id": "1469471965487054849",
+      "status": "closed",
+      "closed_at": "2026-08-07T12:26:54.316930",
+      "close_price": 1003.4,
+      "close_pnl": 0.0,
+      "tags": [],
+      "close_reason": "v4 ledger cleanup - API shows positionValue=0"
+    },
+    {
+      "symbol": "SKHYNIXUSDT",
+      "direction": "short",
+      "entry_price": 1005.06,
+      "contracts": 0.16,
+      "position_value": 2230.4,
+      "margin": 111.52,
+      "opened_at": "2026-08-07T12:27:06.630330",
+      "order_id": "1469478206938562560",
+      "status": "closed",
+      "closed_at": "2026-08-07T15:59:32.728748",
+      "close_price": 1035.31,
+      "close_pnl": -67.13,
+      "tags": [
+        "synced_from_api",
+        "estimated_entry"
+      ],
+      "close_reason": "止损"
+    }
+  ],
+  "summary": {
+    "total_open_value": 0.0,
+    "total_open_count": 0,
+    "total_margin": 0.0,
+    "total_closed_pnl": -67.13
+  }
+}

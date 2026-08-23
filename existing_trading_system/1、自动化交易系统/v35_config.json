@@ -1,0 +1,1168 @@
+{
+  "_meta": {
+    "name": "v4.1 最终增强版配置表（P0-P2全量）",
+    "version": "4.1",
+    "updated": "2026-08-07",
+    "source": "TRADING_SYSTEM_SPEC_V4.1.md + Trea国际版同步5项修改",
+    "description": "v4.1完整落地：①P0双层黑名单（永久BLESSUSDT+动态72h）②P0熔断Day0覆盖所有推荐『🛑 禁止开仓』③P1核心单元测试④P1版本v4.1+定时任务⑤P2盯盘price_monitor.py",
+    "changelog_3.5.3_to_3.7": [
+      "P0-1：automation_defenses.symbol_blacklist_v37新增永久黑名单+BLESSUSDT（9连亏无条件排除，评分/扫描/报告全链路3点过滤）；bitget_scan.py load_blacklist合并永久黑名单+动态blacklist.json+defense_locklist.json；bitget_v35_score.py在FAIL_LOCK排除后追加永久黑名单排除",
+      "P0-2：circuit_breaker_7d Day0熔断升级：v35_daily_report.py build_report()在熔断BLOCKED时顶栏+推荐区双重覆盖『🛑 禁止开仓』，long/short/推荐全部清零+写入circuit_breaker_reason，避免误读误操作",
+      "P1-1：新增tests/test_core.py（市场状态机BULL/BEAR/SIDEWAYS 3模式断言+END_DATE三重约束天数上限断言+杠杆20x保证金12%核心配置断言），run: python3 test_core.py -v",
+      "P1-2：版本全局升级v3.5.3→v3.7：_meta.version、4个脚本顶部docstring、run_daily_v35.py步骤标注、两份定时任务（08:00/20:00）名称+Prompt顶栏",
+      "P2-1：新增scripts/price_monitor.py盯盘监控（FNG恐惧贪婪分层/持仓接近止损止盈/目标达成分层告警），daemon模式后台运行：nohup python3 price_monitor.py > logs/price_monitor.log 2>&1 &"
+    ],
+    "changelog_3.7_to_v4.2_early_entry": [
+      "opt8-0：三重均线过滤（Druckenmiller）：kline_technical.ma_periods追加[100,200]，做多仅当price>MA200生效，做空仅当price<MA200生效；4H MA100作为次级过滤（若MA200数据不足则用MA100替代）",
+      "opt8-1：K线形态识别（日本蜡烛图Top8高胜率）：仅保留BullishEngulfing/BearishEngulfing/MorningStar/EveningStar/Hammer/ShootingStar/Marubozo/ThreePattern共8种，形态评分维度+1.5分满分（仅在突破/关键位时形态才生效，横盘中的形态不加分）",
+      "opt8-2：3级放量确认（O'Neil/Minervini标准）：stable_gate.volume_amplified.threshold_ratio 1.3x→1.5x基准；新增volume_tiers：弱确认1.5x-1.9x试仓1/3，中确认2.0x-2.9x半仓，强确认≥3.0x满仓；评分维度volume满分由2.0→2.5（增加0.5分级加成）",
+      "opt8-3：连续双日量确认（Livermore/Darvas）：新增consecutive_2d_volume节点，Day1量≥前20日均量1.5x，Day2量≥Day1×1.5x且Day2收盘价站稳突破价（>突破价）则形态+量价双重加分；若Day2量≥Day1×2x则再额外+0.5分（Livermore大行情强信号）",
+      "opt8-4：假突破识别保护层（Paul Tudor Jones）：新增false_breakout_protection节点，突破后3根K线内若跌破突破位>1%则标记为假突破，24h内不参与同方向交易；评分模块对假突破识别命中的标的扣除1.0分"
+    ]
+  },
+  "capital": {
+    "start_equity_usd": 1650,
+    "start_date": "2026-08-04",
+    "end_date": "2026-08-31",
+    "target_capital": 15000,
+    "target_multiple": 8.4,
+    "current_equity_source": "bitget_account_snapshot.json（实时读取，fallback $2000）",
+    "days": "dynamic：线性外推 → 必须 min(线性外推, end_date-今天自然剩余, 1095)；gained 基线必须用 start_equity_usd=1650（不能用 fallback $2000）",
+    "days_constraints_note": "①若 gained = current - start_equity_usd <= 0（未回本）→ 直接用(end_date-今天)，禁止兜底分母=1；②任何情况剩余天数不得越过 end_date；③超过3年(1095天)也截断",
+    "daily_return_required_compound": "dynamic = (target/current) ** (1/remaining_days) - 1，remaining_days 用上述已被 END_DATE cap 后的值",
+    "currency": "USDT"
+  },
+  "hard_constraints": {
+    "single_position_margin_cap_pct": 0.05,
+    "single_position_margin_cap_usd": "equity × 5%（v4.1: 按当前账户权益动态，20x杠杆）",
+    "total_margin_cap_pct": 0.1,
+    "total_margin_cap_usd": "equity × 10%（v4.1: 按当前账户权益动态）",
+    "max_positions": 2,
+    "leverage_fixed": 20,
+    "weekly_risk_cap_pct": 0.1,
+    "daily_risk_cap_usd": "equity × 6%（按当前账户权益动态，高频策略6%）",
+    "daily_risk_cap_pct": 0.06
+  },
+  "fees": {
+    "fee_rate_open_pct": 0.0004,
+    "fee_rate_close_pct": 0.0004,
+    "fee_rate_total_pct": 0.0008,
+    "fee_rate_roundtrip_pct": 0.0016
+  },
+  "weight_allocation": {
+    "weight_high_probability": 0.3,
+    "weight_low_probability": 0.7,
+    "stable_position_risk_usd": "equity × 6% × 30%（v4.1: 稳仓30%权重）",
+    "breakout_position_risk_usd": "equity × 6% × 70%（v4.1: 爆发仓70%权重）"
+  },
+  "stoploss_takeprofit": {
+    "stable_intraday": {
+      "sl_pct_min": 1.5,
+      "sl_pct_max": 2.5,
+      "sl_atr_mult": 1.5,
+      "tp1_ratio": 2.0,
+      "tp2_ratio": 3.0,
+      "net_rr_min": 3.0
+    },
+    "stable_swing": {
+      "sl_pct_min": 2.5,
+      "sl_pct_max": 4.0,
+      "tp1_ratio": 3.0,
+      "tp2_ratio": 4.0,
+      "net_rr_min": 3.0
+    },
+    "breakout": {
+      "sl_pct_min": 3.0,
+      "sl_pct_max": 8.0,
+      "tp1_ratio": 3.0,
+      "tp2_ratio": 4.0,
+      "net_rr_min": 3.0
+    },
+    "short": {
+      "sl_pct_min": 3.0,
+      "sl_pct_max": 8.0,
+      "tp1_ratio": 3.0,
+      "tp2_ratio": 4.0,
+      "net_rr_min": 3.0
+    },
+    "atr_method": "ATR14_true_range",
+    "atr_period": 14,
+    "atr_kline_granularity": "4H"
+  },
+  "stable_gate": {
+    "description": "稳仓进场门槛：2项必选AND + 1项可选OR（频率放宽版）+ v4.1评分≥6.5 + 三重MA大方向过滤（v4.2早入优化）",
+    "score_threshold": 6.5,
+    "required_items": [
+      "ma_breakthrough",
+      "volume_amplified"
+    ],
+    "or_reference_items": [
+      "rr_ratio_3to1",
+      "three_timeframe_resonance",
+      "kline_shape",
+      "candlestick_pattern_top8"
+    ],
+    "or_need_at_least_one": true,
+    "reference_items": [
+      "rr_ratio_3to1",
+      "three_timeframe_resonance",
+      "kline_shape",
+      "candlestick_pattern_top8"
+    ],
+    "ma_breakthrough": {
+      "timeframe": "4H",
+      "condition": "price > MA20 AND price > MA50（短周期突破）；同时必须过triple_ma_filter（MA100/MA200大方向）"
+    },
+    "volume_amplified": {
+      "timeframe": "4H",
+      "avg_period": 20,
+      "avg_method": "candles[-21:-1] excluding latest",
+      "threshold_ratio": 1.5,
+      "note": "v4.2早入优化：基准由1.3→1.5（O'Neil/Minervini标准），假突破率从>60%降到~40%"
+    },
+    "rr_ratio_3to1": {
+      "min_ratio": 3.0,
+      "description": "止损2%→止盈6%（或1.5%→4.5%）"
+    },
+    "fail_message": "稳仓也保留额度，今日不交易",
+    "volume_confirmation_tiers": {
+      "enabled": true,
+      "note": "3级放量分级（William O'Neil CAN SLIM + Mark Minervini VCP基底突破标准）",
+      "tier_weak": {
+        "vol_ratio_range": [
+          1.5,
+          1.99
+        ],
+        "position_size_factor": 0.33,
+        "score_add": 0.0,
+        "label": "弱确认（散户跟随，仅试仓1/3，等回踩）"
+      },
+      "tier_medium": {
+        "vol_ratio_range": [
+          2.0,
+          2.99
+        ],
+        "position_size_factor": 0.5,
+        "score_add": 0.3,
+        "label": "中确认（机构部分参与，半仓带紧止损）"
+      },
+      "tier_strong": {
+        "vol_ratio_range": [
+          3.0,
+          999
+        ],
+        "position_size_factor": 1.0,
+        "score_add": 0.5,
+        "label": "强确认（机构全力建仓，满仓入场）"
+      }
+    },
+    "consecutive_2x_4h_volume": {
+      "enabled": true,
+      "note": "连续双4H放量确认（Jesse Livermore关键点加仓原则 + Nicholas Darvas箱体突破连量原则，v4.3从日级下沉到4H级）",
+      "bar1_vol_min_ratio_vs_avg20": 1.5,
+      "bar2_vol_min_ratio_vs_avg20": 1.5,
+      "bar2_vol_min_escalating_ratio_vs_bar1": 1.2,
+      "bar2_close_must_hold_breakout": true,
+      "pattern_confirmation_required": true,
+      "extra_bonus_if_bar2_ge_2x_bar1": 0.5,
+      "score_add_pass": 0.3,
+      "score_add_escalating": 0.3,
+      "volume_window_candles": 2,
+      "note_detail": "v4.3：连续2根4H K线各自量≥前20根均量1.5x；第2根量≥第1根×1.2（递增确认）；最新4H K线须命中Top8形态且方向一致；收盘价站稳突破位。通过+0.3分，递增+0.3分，第2根≥第1根×2x再+0.5分（Livermore强信号）。窗口从36h→8h，提前28h发现爆发机会"
+    },
+    "candlestick_pattern_reference": {
+      "enabled": true,
+      "note": "新增or_reference_items第4项：日本蜡烛图Top8形态命中即算通过OR门槛（替代三周期共振或RR）",
+      "valid_patterns_for_long": [
+        "BULLISH_ENGULFING",
+        "MORNING_STAR",
+        "HAMMER",
+        "MARUBOZO_FULL_GREEN",
+        "THREE_WHITE_SOLDIERS"
+      ],
+      "valid_patterns_for_short": [
+        "BEARISH_ENGULFING",
+        "EVENING_STAR",
+        "SHOOTING_STAR",
+        "MARUBOZO_FULL_RED",
+        "THREE_BLACK_CROWS"
+      ]
+    }
+  },
+  "breakout_score": {
+    "score_threshold": 6.5,
+    "score_max": 11.9,
+    "dimensions": {
+      "volume": 2.5,
+      "atr": 2.5,
+      "change_momentum": 1.5,
+      "funding_rate_extreme": 1.0,
+      "oi": 1.5,
+      "candlestick_pattern": 1.5,
+      "bonus": 1.0
+    },
+    "note": "v4.2早入优化：volume 2.0→2.5（新增0.5分级加成）；新增candlestick_pattern维度+1.5；bonus由1.5压缩到1.0；v4.3：连续双4H放量加分上限+0.7→+1.1，总分上限10→11.9，对应门槛6.5不调整（同等难度）"
+  },
+  "short_score": {
+    "score_threshold": 6.5,
+    "score_max": 10,
+    "dual_check": {
+      "score_min": 6.5,
+      "expected_value_min": 0,
+      "net_rr_min": 3.0,
+      "all_must_pass": true
+    },
+    "macro_bearish_adjust": {
+      "enabled": true,
+      "priority": "P2-做空宏观适配",
+      "macro_score_lt": -0.2,
+      "score_threshold_reduce": 0.5,
+      "score_threshold_after_adjust": 6.0,
+      "note": "宏观综合评分<-0.2（明显偏空）时，做空评分门槛从6.5降至6.0，优先捕捉方向机会；EV>0+RR≥3:1仍需同时满足"
+    },
+    "dimensions": {
+      "drop_24h": 3.0,
+      "funding_rate": 2.0,
+      "bear_control_bonus": 1.5,
+      "volume_amplified": 1.5,
+      "oi_increase": 1.0,
+      "atr_sufficient": 1.0
+    }
+  },
+  "expected_value": {
+    "formula": "EV = win_rate * (tp_pct - fee) - (1 - win_rate) * (sl_pct + fee)",
+    "fee_pct": 0.08,
+    "win_rate_assumptions": {
+      "stable": 0.6,
+      "breakout": 0.5,
+      "short": 0.6
+    },
+    "rule": "EV > 0 才推荐；EV < 0 坚决不交易；2026-08-07起爆发仓/做空胜率假设上调(breakout 0.40→0.50, short 0.55→0.60)匹配3:1盈亏比"
+  },
+  "kline_technical": {
+    "timeframes": [
+      "4H",
+      "1H",
+      "15m"
+    ],
+    "ma_periods": [
+      20,
+      50,
+      100,
+      200
+    ],
+    "rsi_period": 14,
+    "rsi_overbought": 70,
+    "rsi_oversold": 30,
+    "atr_period": 14,
+    "data_order": "API返回正序（旧→新），candles[-1]为最新",
+    "volume_ratio_method": "candles[-21:-1]均量 / 最新根volUsdt",
+    "kline_shape_body_threshold_pct": 50,
+    "triple_ma_filter": {
+      "enabled": true,
+      "rule_long": "price > MA200 AND price > MA100（Druckenmiller趋势过滤）；数据不足时退化为price > MA100 AND price > MA50",
+      "rule_short": "price < MA200 AND price < MA100；数据不足时退化为price < MA100 AND price < MA50",
+      "note": "做多必须在MA200上方、做空必须在MA200下方，否则即使其他条件全通过也排除（过滤70%假趋势）"
+    },
+    "candlestick_patterns_top8": {
+      "enabled": true,
+      "whitelist": [
+        "BULLISH_ENGULFING",
+        "BEARISH_ENGULFING",
+        "MORNING_STAR",
+        "EVENING_STAR",
+        "HAMMER",
+        "SHOOTING_STAR",
+        "MARUBOZO_FULL",
+        "THREE_PATTERN"
+      ],
+      "pattern_score_dimension_max": 1.5,
+      "only_valid_at_breakout_level": true,
+      "sideways_patterns_disabled": true,
+      "note": "Steve Nison《日本蜡烛图技术》Top8高胜率形态，仅在突破/关键支撑阻力位时生效；横盘中的形态不加分（防止噪音信号）"
+    }
+  },
+  "data_sources": {
+    "bitget_api": {
+      "base_url": "https://api.bitget.com/api/v2",
+      "tickers_endpoint": "/mix/market/tickers",
+      "ticker_endpoint": "/mix/market/ticker",
+      "candles_endpoint": "/mix/market/candles",
+      "product_type": "USDT-FUTURES"
+    },
+    "fear_greed": {
+      "url": "https://api.alternative.me/fng/?limit=7",
+      "classification": {
+        "extreme_fear_max": 25,
+        "fear_max": 45,
+        "neutral_range": [
+          45,
+          55
+        ],
+        "greed_min": 55,
+        "extreme_greed_min": 75
+      }
+    },
+    "macro_websearch": [
+      "FOMC官网",
+      "BLS美国劳工统计局",
+      "Farside/SoSoValue ETF资金流",
+      "综合财经媒体"
+    ]
+  },
+  "macro_score": {
+    "score_range": [
+      -1,
+      1
+    ],
+    "negative_means": "偏空",
+    "positive_means": "偏多",
+    "factors": [
+      {
+        "name": "美联储利率",
+        "weight": 0.3,
+        "source": "FOMC+WebSearch"
+      },
+      {
+        "name": "通胀CPI/PCE",
+        "weight": 0.2,
+        "source": "BLS+WebSearch"
+      },
+      {
+        "name": "地缘政治",
+        "weight": 0.15,
+        "source": "WebSearch综合"
+      },
+      {
+        "name": "ETF资金流",
+        "weight": 0.2,
+        "source": "Farside+WebSearch"
+      },
+      {
+        "name": "恐惧贪婪指数",
+        "weight": 0.15,
+        "source": "Alternative.me API"
+      }
+    ]
+  },
+  "trend_judgment": {
+    "timeframe": "4H",
+    "dimensions": [
+      "fng",
+      "btc_eth_ma",
+      "ad_ratio",
+      "btc_vs_sp500"
+    ],
+    "bullish_threshold": 3,
+    "bearish_threshold": -3,
+    "sideways_range": [
+      -2,
+      2
+    ]
+  },
+  "strategy_direction": {
+    "long_priority": {
+      "condition": "trend==bullish AND macro_score>0"
+    },
+    "short_priority": {
+      "condition": "trend==bearish AND macro_score<0"
+    },
+    "balanced": {
+      "condition": "其他"
+    }
+  },
+  "filter_one_vote_veto": {
+    "volume_24h_min_usd": 5000000,
+    "oi_min_usd": 2000000,
+    "depth_2pct_min_usd": 100000,
+    "leverage_min": 20
+  },
+  "modules": [
+    {
+      "id": "0",
+      "name": "硬约束"
+    },
+    {
+      "id": "0.5",
+      "name": "宏观财经数据分析"
+    },
+    {
+      "id": "0.6",
+      "name": "影响力度评估"
+    },
+    {
+      "id": "1",
+      "name": "市场扫描"
+    },
+    {
+      "id": "1.5",
+      "name": "行业大趋势判断"
+    },
+    {
+      "id": "1.6",
+      "name": "多空双重影响分析"
+    },
+    {
+      "id": "1.7",
+      "name": "多空净判断"
+    },
+    {
+      "id": "2",
+      "name": "入场判断"
+    },
+    {
+      "id": "3",
+      "name": "出场规则"
+    },
+    {
+      "id": "4",
+      "name": "9步仓位计算"
+    },
+    {
+      "id": "5",
+      "name": "7天实现概率评估"
+    },
+    {
+      "id": "2.5",
+      "name": "做空候选分析"
+    },
+    {
+      "id": "6",
+      "name": "风控铁律"
+    },
+    {
+      "id": "7",
+      "name": "40项自检清单"
+    },
+    {
+      "id": "8",
+      "name": "风控情报快报200字"
+    },
+    {
+      "id": "9",
+      "name": "交易频率监控"
+    },
+    {
+      "id": "10",
+      "name": "期望值强制校验"
+    },
+    {
+      "id": "11",
+      "name": "滚动目标追踪"
+    }
+  ],
+  "risk_management": {
+    "tail_hedge_triggers": {
+      "btc_daily_drop_pct": 8,
+      "wti_price_usd": 88,
+      "nasdaq_daily_drop_pct": 3,
+      "weekly_loss_pct": 10
+    },
+    "monthly_drawdown_gate": {
+      "weekly_loss_threshold_pct": 10,
+      "action_next_week": "仓位砍半",
+      "consecutive_weeks_loss": 2,
+      "action_consecutive": "暂停交易"
+    },
+    "event_driven_holding_hours": [
+      24,
+      72
+    ]
+  },
+  "frequency_monitor": {
+    "description": "2026-08-07起加大频率放宽力度：连空2天降1.0分，连空3天降1.5分，周<2笔触发复盘",
+    "consecutive_empty_2d": {
+      "action": "门槛降1.0分",
+      "stable": "2项AND(无OR)",
+      "breakout_threshold": 5.0
+    },
+    "consecutive_empty_3d": {
+      "action": "门槛降1.5分",
+      "stable": "1.5项AND",
+      "breakout_threshold": 4.5
+    },
+    "consecutive_empty_5d": {
+      "action": "报警+暂停+复盘"
+    },
+    "weekly_trades_lt_2": {
+      "action": "周末复盘，调整下周门槛"
+    }
+  },
+  "rolling_target": {
+    "compound_daily_return_required": 0.0775,
+    "description": "2026-08-07起每个档位score_adjust再额外降低0.2分，确保足够多的交易机会支撑复利累积",
+    "threshold_adjustments": [
+      {
+        "daily_return_range": [
+          0,
+          0.0775
+        ],
+        "score_adjust": -0.2
+      },
+      {
+        "daily_return_range": [
+          0.0776,
+          0.1
+        ],
+        "score_adjust": -0.5,
+        "note": "P1-2平滑过渡档：当前需日收益9.42%在此区间，降门槛0.5分补充候选池（原-0.3→再-0.2）"
+      },
+      {
+        "daily_return_range": [
+          0.1001,
+          0.15
+        ],
+        "score_adjust": -0.7
+      },
+      {
+        "daily_return_range": [
+          0.1501,
+          0.2
+        ],
+        "score_adjust": -1.2
+      },
+      {
+        "daily_return_range": [
+          0.2,
+          99
+        ],
+        "score_adjust": -1.7,
+        "alert": true
+      }
+    ]
+  },
+  "automation_defenses": {
+    "description": "P2-1 防御阈值配置化（原硬编码在bitget_account.py），P1-3 FAIL_LOCK跨日持久化路径，P2-1杠杆偏离度检查。bitget_account.py/v35_daily_report.py/bitget_v35_score.py统一读此节点。2026-08-07起防御C目标杠杆50→20x同步调整阈值",
+    "defense_a_stoploss_consistency": {
+      "priority": "P1防御A-止损不一致",
+      "pass_deviation_ratio": [
+        0.7,
+        1.3
+      ],
+      "pass_note": "实际止损在理论止损×70%~130%区间（±30%）→ PASS",
+      "warn_deviation_ratio": [
+        0.33,
+        3.0
+      ],
+      "warn_note": "偏离30%-200%（即0.33x~3x理论止损区间外但未到FAIL）→ WARN",
+      "fail_deviation_lt_pct": 0.33,
+      "fail_deviation_gt_ratio": 3.0,
+      "fail_note": "偏离>200%（>3x）或<理论止损30%（<0.33x，如XAUUSDT 0.76% vs15%=0.05x）→ FAIL，立即修正",
+      "event_chain_tag": "DEF-A-1~6"
+    },
+    "defense_b_overallocation": {
+      "priority": "P1防御B-仓位超配双维度",
+      "b1_current_margin": {
+        "ok_cap_pct": 0.08,
+        "warn_cap_pct_min": 0.08,
+        "warn_cap_pct_max": 0.1,
+        "fail_hard_cap_pct": 0.1,
+        "rule": "B1当前持仓保证金：≤8%equity→OK；>8%且≤10%→WARN；>10%→FAIL_HARD🚨24h禁开新仓+立即减仓（10%对应v4.1总保证金上限）"
+      },
+      "b2_history_loss": {
+        "risk_base_formula": "equity × 6% × 70%（单日总风险6%×爆发仓权重70%）",
+        "warn_pct_of_quota": [
+          0.5,
+          1.0
+        ],
+        "fail_hard_pct_gt": 1.0,
+        "rule": "B2单标的7天平仓亏损累计：>额度50%且≤100%→WARN；>100%→FAIL_HARD🚨24h禁该标的新仓+复盘"
+      },
+      "b3_continuous_lock": {
+        "consecutive_losing_trades_min": 3,
+        "lock_hours": 72,
+        "level": "FAIL_LOCK",
+        "rule": "B3同标的连续3+笔亏损且单笔下述任一超配→FAIL_LOCK🔒72h禁止交易该标的"
+      },
+      "event_chain_tag": "DEF-B-0~6"
+    },
+    "leverage_deviation_check": {
+      "priority": "P2-1杠杆偏离度（防御面板新增子项）",
+      "enabled": true,
+      "target_leverage_fixed": 20,
+      "warn_low_lt_pct_of_target": 0.6,
+      "warn_low_lt_lev": 12,
+      "warn_high_gt_lev": 20,
+      "fail_high_gt_lev": 25,
+      "rule": "目标20x（2026-08-07统一）；实际杠杆<12x（60%目标以下）→WARN杠杆偏低，仓位价值受限盈亏比可能不达标；实际>20x→WARN；>25x（超目标25%）→FAIL🚨立即降杠杆防穿仓"
+    },
+    "fail_lock_locklist": {
+      "priority": "P1-3 FAIL_LOCK跨日持久化（跨脚本记忆）",
+      "enabled": true,
+      "locklist_file_path": "/Users/elonemusk/Desktop/自动化交易系统/defense_locklist.json",
+      "lock_hours": 72,
+      "auto_clean_expired_on_load": true,
+      "note": "bitget_account.py防御B3判定FAIL_LOCK后写入；bitget_v35_score.py评分前读入排除标的；v35_daily_report.py面板展示禁入名单+剩余解锁小时"
+    },
+    "pre_entry_sl_consistency": {
+      "priority": "P1-2 入场前止损一致性预检（新推荐标的评分前检查）",
+      "enabled": true,
+      "score_deduct_if_fail": 1.5,
+      "exclude_if_ratio_lt": 0.3,
+      "rule": "bitget_v35_score.py评分前：对爆发仓/做空候选，先匹配match_stoploss_takeprofit()算出理论止损区间（盈亏比3:1下的tp_sl匹配），再与评分模块推荐的计划止损对比；偏离<30%直接排除；>30%但<FAIL阈值扣1.5分"
+    },
+    "circuit_breaker_7d": {
+      "net_loss_formula": "7天净平仓亏损累计",
+      "daily_risk_formula": "equity × 6%（单日风险额度，2026-08-07从5%→6%）",
+      "trigger_if_loss_gt_daily_risk": true,
+      "action_hours": 24,
+      "action_desc": "暂停开新仓24h + 运行trade_attribution.py复盘归因；v3.7熔断Day0在报告顶栏+推荐区全部覆盖『🛑 禁止开仓』",
+      "snapshot_field": "7d_net_pnl_vs_daily_risk"
+    },
+    "symbol_blacklist_v37": {
+      "description": "v3.7 P0-1 双层黑名单：永久黑名单 PERMANENT（评分/扫描/报告全链路无条件排除） + 动态黑名单 TEMP（trade_attribution自动生成，按lock_until过期，来源blacklist.json）",
+      "file_path_permanent_inline_supported": true,
+      "permanent_blacklist_symbols": [
+        "BLESSUSDT"
+      ],
+      "permanent_blacklist_reasons": {
+        "BLESSUSDT": "9笔连续亏损，评分模型对该标的完全失效（v3.6有7.29高分但实际9连亏），任何评分≥达标也无条件排除"
+      },
+      "dynamic_blacklist_json_path": "/Users/elonemusk/Desktop/自动化交易系统/blacklist.json",
+      "fail_lock_json_path": "/Users/elonemusk/Desktop/自动化交易系统/defense_locklist.json",
+      "filter_points": [
+        "bitget_scan.py parse_and_filter之后（filtered/p0/p1/short_candidates全部过滤）",
+        "bitget_v35_score.py 评分前crypto候选池（和FAIL_LOCK合并过滤）",
+        "v35_daily_report.py long_qualified/short_qualified展示前再次过滤"
+      ]
+    }
+  },
+  "selfcheck": {
+    "total_items": 40,
+    "basic_items": 30,
+    "small_coin_extra": 5,
+    "fix_items": [
+      36,
+      37
+    ],
+    "optimization_items": [
+      38,
+      39,
+      40
+    ]
+  },
+  "execution_schedule": {
+    "timezone": "Asia/Shanghai",
+    "runs": [
+      {
+        "time": "08:00",
+        "name": "亚洲盘报告",
+        "task_id": "22867273"
+      },
+      {
+        "time": "20:00",
+        "name": "欧美盘报告",
+        "task_id": "3d3d382b"
+      }
+    ],
+    "command": "python3 run_daily_v35.py",
+    "working_dir": "/Users/elonemusk/Desktop/自动化交易系统"
+  },
+  "data_fixes": {
+    "description": "5项关键数据修复（2025-08-06，必须确保已生效）",
+    "fix1_kline_order": {
+      "file": "bitget_scan.py",
+      "action": "删除candles.reverse()（第75行）",
+      "reason": "Bitget API返回正序（旧→新），candles[-1]即最新K线",
+      "impact": "MA/RSI/量比/门槛判断全部基于正确数据"
+    },
+    "fix2_rsi_range": {
+      "file": "bitget_scan.py",
+      "function": "calc_rsi",
+      "action": "改用candles[-(period+1):]取最近14根K线",
+      "reason": "不再用candles[1:15]取最旧数据",
+      "impact": "RSI超买超卖判断准确"
+    },
+    "fix3_volume_ratio": {
+      "file": "bitget_scan.py",
+      "action": "改用candles[-21:-1]（前20根均量不含最新根）",
+      "reason": "避免最新根污染均量",
+      "impact": "量能放大门槛判断准确"
+    },
+    "fix4_true_atr14": {
+      "file": "bitget_scan.py",
+      "function": "calc_atr",
+      "action": "新增基于True Range均值的ATR(14)计算",
+      "reason": "稳仓止损用1.5x ATR(14)而非24h极值",
+      "impact": "止损幅度精确，仓位计算合理"
+    },
+    "fix5_stable_atr14_sl": {
+      "file": "v35_daily_report.py",
+      "function": "build_stable_coin",
+      "action": "读取stable_analysis.4H.atr14_pct重算止损/止盈",
+      "reason": "稳仓ETH止损从5%收紧至1.5-2.5%",
+      "impact": "止损合理，匹配日内3:1盈亏比"
+    }
+  },
+  "optimizations": {
+    "description": "6项优化参数（P0/P1/P2优先级）+ 2026-08-07策略大转向调整",
+    "opt1_stable_gate_2and": {
+      "priority": "P0",
+      "action": "稳仓进场门槛从4项AND降为2项AND + 1项OR（ma_breakthrough+volume_amplified必选，rr/共振/K线形态任选1项）+ v4.2早入三重MA大方向过滤",
+      "required": [
+        "ma_breakthrough",
+        "volume_amplified"
+      ],
+      "or_reference": [
+        "rr_ratio_3to1",
+        "three_timeframe_resonance",
+        "kline_shape",
+        "candlestick_pattern_top8"
+      ],
+      "or_need_at_least_one": true,
+      "volume_threshold_ratio": 1.5,
+      "v42_note": "放量基准1.3→1.5（O'Neil标准），OR项新增candlestick_pattern_top8（日本蜡烛图Top8高胜率形态命中即通过OR）"
+    },
+    "opt2_tiered_rr_3to1": {
+      "priority": "P0",
+      "note": "2026-08-07统一盈亏比降为3:1，配合高频复利；v4.1爆发仓门槛6.0→6.5",
+      "stable_intraday_net_rr": 3.0,
+      "stable_swing_net_rr": 3.0,
+      "breakout_net_rr": 3.0,
+      "short_net_rr": 3.0,
+      "breakout_score_threshold": 6.5
+    },
+    "opt3_short_dual_check": {
+      "priority": "P0",
+      "conditions": [
+        "score>=6.5",
+        "expected_value>0",
+        "net_rr>=3.0"
+      ],
+      "all_must_pass": true,
+      "rule": "期望值<0的做空标的坚决不交易；盈亏比门槛5:1→3:1匹配频率策略"
+    },
+    "opt4_ev_forced_check": {
+      "priority": "P0",
+      "module": 10,
+      "formula": "EV = win_rate * (tp_pct - fee) - (1-win_rate) * (sl_pct + fee)",
+      "rule": "EV > 0 才推荐；EV < 0 坚决不交易",
+      "win_rate_stable": 0.6,
+      "win_rate_breakout": 0.5,
+      "win_rate_short": 0.6
+    },
+    "opt5_rolling_target": {
+      "priority": "P2",
+      "module": 11,
+      "current_capital": "从 bitget_account_snapshot.json 读取（不再硬编码 2000）",
+      "start_equity_usd": 1650,
+      "start_date": "2026-08-04",
+      "end_date": "2026-08-31",
+      "target_capital": 15000,
+      "days": "按已用天数+线性剩余推算 → 必须 min(线性外推, end_date-今天自然剩余, 1095)；gained 基线必须用 start_equity_usd=1650，禁止用 DEFAULT_CAPITAL=2000；若 gained<=0 直接用自然剩余（禁止分母兜底=1，否则会出现39617天爆炸）",
+      "days_constraints_note": "历史 39617 天爆炸根因：gained = equity - DEFAULT_CAPITAL(2000)，equity=1794 时 gained 判定为 1(兜底)，delta=13206 * elapsed=3 / gained=1 = 39618 ≈ 39617。修复：基线改为 start_equity_usd=1650 + 未回本直接返自然剩余 + END_DATE 三重保护",
+      "daily_return_compound": "按 (target/current) ** (1/remaining_days) - 1（用已被 END_DATE cap 后 remaining_days 推算）",
+      "progress_stages": {
+        "lt_0": "回撤修复期：暂停开新仓，单笔上限降到权益×8%",
+        "0_to_10": "0-10% 稳仓试错期：稳仓3:爆发仓7，单笔权益×5%，最多2笔",
+        "10_to_30": "10-30% 爬坡期：稳仓3:爆发仓7，单笔权益×5%，最多2笔",
+        "30_to_60": "30-60% 加速期：稳仓3:爆发仓7，单日风险6%上限",
+        "60_to_100": "60-100% 冲刺期：每日≤2笔，单笔上限压回权益×5%防回吐",
+        "gte_100": "目标达成：先出金50%，转周级波段≤2笔/周"
+      },
+      "adjustments": [
+        {
+          "range": [
+            0,
+            0.0775
+          ],
+          "score_adjust": -0.2,
+          "alert": false
+        },
+        {
+          "range": [
+            0.0776,
+            0.1
+          ],
+          "score_adjust": -0.5,
+          "alert": false,
+          "note": "P1-2平滑过渡档：当前需日收益9.42%在此区间，降门槛0.5分补充交易机会（3:1盈亏比+高频复利需要更多候选）"
+        },
+        {
+          "range": [
+            0.1001,
+            0.15
+          ],
+          "score_adjust": -0.7,
+          "alert": false
+        },
+        {
+          "range": [
+            0.1501,
+            0.2
+          ],
+          "score_adjust": -1.2,
+          "alert": false
+        },
+        {
+          "range": [
+            0.2,
+            99
+          ],
+          "score_adjust": -1.7,
+          "alert": true
+        }
+      ]
+    },
+    "opt6_frequency_monitor": {
+      "priority": "P2",
+      "module": 9,
+      "consecutive_empty_2d": {
+        "score_adjust": -1.0,
+        "stable": "2项AND(无OR)",
+        "breakout_threshold": 5.0
+      },
+      "consecutive_empty_3d": {
+        "score_adjust": -1.5,
+        "stable": "1.5项AND",
+        "breakout_threshold": 4.5
+      },
+      "consecutive_empty_5d": {
+        "action": "报警+暂停交易，复盘策略"
+      },
+      "weekly_trades_lt_2": {
+        "action": "周末复盘，调整下周门槛"
+      }
+    },
+    "opt7_leverage_20x_fixed": {
+      "priority": "P0",
+      "note": "2026-08-07统一杠杆20x，仓位计算全部÷20；防御C目标同步为20x；v4.1总保证金上限=权益×10%",
+      "stable_margin_example": "止损2% → 仓位价值 = 权益×5% / 2% = 权益×2.5倍 → 保证金 = 权益×5% / 20 = 权益×0.25%（约$5/equity$2000，单笔5%为上限）",
+      "breakout_margin_range": "权益×6% × 70% ÷ 20杠杆（约权益×0.21%，爆发仓70%风险权重）",
+      "total_margin_cap_usd": "equity × 10%（v4.1总保证金上限，不再硬编码$200）"
+    },
+    "opt8_early_entry_5items": {
+      "priority": "P1",
+      "module": "opt8-早入发现机制（用户确认5项优化）",
+      "version": "4.2",
+      "description": "基于国际前10交易员方法论（Livermore/O'Neil/Darvas/PTJ/Druckenmiller）的5项早期信号增强：三重MA过滤+Top8 K线形态+3级放量+双日连量确认+假突破保护层",
+      "items": [
+        {
+          "id": "opt8-0",
+          "name": "triple_ma_filter",
+          "enabled": true,
+          "note": "Druckenmiller趋势过滤：做多仅price>MA200, 做空仅price<MA200"
+        },
+        {
+          "id": "opt8-1",
+          "name": "candlestick_top8_patterns",
+          "enabled": true,
+          "max_score": 1.5,
+          "note": "日本蜡烛图Top8（BullEngulf/ BearEngulf/ MorningStar/ EveningStar/ Hammer/ ShootingStar/ Marubozo/ ThreePattern）"
+        },
+        {
+          "id": "opt8-2",
+          "name": "volume_tiered_confirmation",
+          "enabled": true,
+          "base_threshold": 1.5,
+          "tiers": 3,
+          "score_bonus_range": [
+            0,
+            0.5
+          ],
+          "note": "1.3→1.5基准+3级分级（弱/中/强对应仓位1/3、1/2、满）"
+        },
+        {
+          "id": "opt8-3",
+          "name": "consecutive_2d_volume",
+          "enabled": true,
+          "day2_min_ratio_vs_day1": 1.5,
+          "close_must_hold": true,
+          "bonus_if_2x": 0.5,
+          "note": "Livermore加仓原则+Darvas箱体连量"
+        },
+        {
+          "id": "opt8-4",
+          "name": "false_breakout_protection",
+          "enabled": true,
+          "ptj_check_candles": 3,
+          "ptj_drop_pct": 1.0,
+          "cooldown_hours": 24,
+          "score_penalty": -1.0,
+          "note": "Paul Tudor Jones假突破识别：突破3根内回撤>1%即标记，24h同方向禁入，评分扣1.0分"
+        }
+      ]
+    }
+  },
+  "false_breakout_protection": {
+    "description": "opt8-4 Paul Tudor Jones式假突破识别保护层（3根K线内跌破>1%=假突破，24h同方向禁入+评分扣1.0分）",
+    "enabled": true,
+    "check_window_candles": 3,
+    "breakout_retrace_fail_pct": 1.0,
+    "cooldown_hours": 24,
+    "score_penalty": -1.0,
+    "patterns": {
+      "long_false_breakout": "突破前高后，3根K线内收盘跌破前高价下方1%且实体收阴",
+      "short_false_breakout": "跌破前低后，3根K线内收盘升破前低价上方1%且实体收阳"
+    },
+    "action": "评分扣分1.0 + 未来24h（6根4H K线）禁止同方向开新仓"
+  },
+  "dual_track_position": {
+    "description": "双轨仓位策略（v4.1: 稳仓30%→爆发仓70%，统一20x杠杆，盈亏比3:1，max_positions=2）",
+    "position_a_stable": {
+      "weight": 0.3,
+      "risk_usd": "equity×6%×30%（动态，稳仓30%权重）",
+      "targets": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "AVAX等Top30主流币"
+      ],
+      "default_first": "ETH",
+      "features": "低波动率(ATR 3%-6%)、高流动性、高确定性",
+      "sl_intraday_pct": [
+        1.5,
+        2.5
+      ],
+      "sl_swing_pct": [
+        2.5,
+        4.0
+      ],
+      "tp1_ratio": 2.0,
+      "tp2_ratio": 3.0,
+      "target_win_rate": 0.6,
+      "gate_2and_required": true,
+      "or_reference_need_1": true,
+      "fail_message": "稳仓也保留额度，今日不交易"
+    },
+    "position_b_breakout": {
+      "weight": 0.7,
+      "risk_usd": "equity×6%×70%（动态，爆发仓70%权重）",
+      "targets": "Top30-500中小市值币，极端行情",
+      "features": "高波动率(ATR>6%)、极端涨跌幅、高频小亏大赚",
+      "sl_pct_range": [
+        3.0,
+        8.0
+      ],
+      "target_single_return": "+9%~+12%（tp1=3x止损，tp2=4x止损）",
+      "score_threshold": 6.5,
+      "net_rr_min": 3.0,
+      "rule": "评分<6.5坚决不做，宁缺毋滥"
+    }
+  },
+  "tiered_sl_tp_table": {
+    "description": "波动率-盈亏比动态匹配表（2026-08-07增强：统一tp_mult 5→3，匹配3:1盈亏比策略）",
+    "tiers": [
+      {
+        "atr_range": [
+          3,
+          6
+        ],
+        "type": "大盘稳仓",
+        "sl_pct": [
+          1.5,
+          2.5
+        ],
+        "tp_mult_intraday": 2,
+        "tp_mult_swing": 3
+      },
+      {
+        "atr_range": [
+          6,
+          10
+        ],
+        "type": "中盘",
+        "sl_pct": [
+          3,
+          6
+        ],
+        "tp_mult": 3
+      },
+      {
+        "atr_range": [
+          10,
+          20
+        ],
+        "type": "小盘爆发",
+        "sl_pct": [
+          6,
+          10
+        ],
+        "tp_mult": 3
+      },
+      {
+        "atr_range": [
+          20,
+          999
+        ],
+        "type": "极端行情",
+        "sl_pct": [
+          10,
+          15
+        ],
+        "tp_mult": 3
+      }
+    ],
+    "net_rr_after_fees": {
+      "stable_intraday": 3.0,
+      "stable_swing": 3.0,
+      "breakout": 3.0,
+      "short": 3.0
+    }
+  },
+  "exit_rules": {
+    "description": "模块3：出场规则（2026-08-07盈亏比3:1下调：tp2_ratio 5→3）",
+    "stoploss_dual_protection": {
+      "structural": "最近关键支撑位（做多）/阻力位（做空）下方1%",
+      "atr": "1.5 × 真实ATR(14)（基于4H K线True Range均值）",
+      "intraday_sl_range": [
+        1.5,
+        2.5
+      ],
+      "rule": "以较宽者为准"
+    },
+    "takeprofit_tiered": {
+      "tp1": {
+        "ratio": 3.0,
+        "close_pct": 0.5,
+        "sl_move": "成本价"
+      },
+      "tp2": {
+        "ratio": 3.0,
+        "close_pct": 0.3,
+        "sl_move": "目标1"
+      },
+      "remaining": {
+        "close_pct": 0.2,
+        "method": "SMA20移动止盈（价格跌破20MA全部平仓）"
+      }
+    }
+  },
+  "retest_confirmation": {
+    "description": "价格二次回踩确认入场策略（2026-08-07新增）：不追实时价下单，等突破关键位后回踩确认再入场",
+    "enabled": true,
+    "long_strategy": {
+      "description": "做多：等价格突破阻力位(24h高/4H recent_high)后，回踩至阻力位附近确认不破再入场",
+      "breakout_level_source": "high24h（Bitget ticker 24h最高价）或 4H recent_high（30根K线最高价）",
+      "retest_tolerance_pct": 0.5,
+      "entry_rule": "价格突破阻力位 → 等待回踩至阻力位±0.5%区间 → 确认不破（收阳/长下影线）→ 入场",
+      "fallback": "若价格强势突破不回踩，可追入1/3仓位，剩余等回踩补仓"
+    },
+    "short_strategy": {
+      "description": "做空：等价格跌破支撑位(24h低/4H recent_low)后，反弹至支撑位附近确认受阻再入场",
+      "breakout_level_source": "low24h（Bitget ticker 24h最低价）或 4H recent_low（30根K线最低价）",
+      "retest_tolerance_pct": 0.5,
+      "entry_rule": "价格跌破支撑位 → 等待反弹至支撑位±0.5%区间 → 确认受阻（收阴/长上影线）→ 入场",
+      "fallback": "若价格强势跌破不反弹，可追入1/3仓位，剩余等反弹补仓"
+    },
+    "watchlist_trigger_source": "high24h/low24h（盯盘清单触发价使用24h高低点，不再用±2%占位）"
+  },
+  "position_calc_9steps": {
+    "description": "模块4：9步仓位计算（2026-08-07统一20x杠杆+6%单日风险；必须逐步计算，不得跳步；所有金额按当前账户权益 equity 动态）",
+    "steps": [
+      "① 当前总资金 = 从 bitget_account_snapshot.json 读取 equity（若失败则 fallback=$2000）",
+      "② 7天总风险额度 = equity × 10%；单日总风险 = equity × 6%（高频策略6%，原5%上调）",
+      "③ 单笔风险分配 = equity×6% × 权重(稳仓30%或爆发仓70%)，单日合计≤equity×6%",
+      "④ 止损幅度% = 真实ATR(14)×1.5（限制1.5-2.5%日内）",
+      "⑤ 仓位价值(USDT) = 单笔风险 ÷ 止损幅度%",
+      "⑥ 所需保证金 = 仓位价值 ÷ 20（统一20x杠杆，原50下调）",
+      "⑦ 预计手续费 = 仓位价值 × 0.16%（开平双向）",
+      "⑧ 净盈亏比验证：(止盈幅度×仓位价值 - 手续费) ÷ 单笔风险 ≥ 3.0（2026-08-07原5→3）",
+      "⑨ 硬约束检查：单笔保证金≤equity×5% / 总保证金≤equity×10% / 总持仓≤2笔（v4.1）"
+    ]
+  },
+  "probability_7d": {
+    "description": "模块5：7天实现概率评估",
+    "dimensions": [
+      {
+        "name": "技术面确定性",
+        "weight": 0.3,
+        "factors": "MA排列+成交量+K线+多周期共振"
+      },
+      {
+        "name": "催化剂强度",
+        "weight": 0.3,
+        "factors": "事件明确性+影响力度+时效性"
+      },
+      {
+        "name": "波动率匹配度",
+        "weight": 0.2,
+        "factors": "ATR与止损/止盈的适配性（3:1盈亏比）"
+      },
+      {
+        "name": "市场环境",
+        "weight": 0.2,
+        "factors": "BTC趋势+恐惧贪婪+宏观"
+      }
+    ],
+    "weight_allocation": "概率高的70%，概率低的30%"
+  },
+  "module9_risk_brief": {
+    "description": "模块8：风控情报快报（200字速览版）",
+    "word_limit": 200,
+    "structure": [
+      "1. 三个核心异动数据（仅列数据+方向）",
+      "2. 该事件对上下游可能造成的两个潜在利空或风险（一句话各概括一个风险）",
+      "3. 一句话总结是否需要立刻采取风控行动（明确：需要/不需要+理由）"
+    ],
+    "rule": "剥离所有情绪表达和废话背景"
+  },
+  "risk_intelligence_logic": {
+    "description": "风控情报判断逻辑参考",
+    "rules": [
+      {
+        "event": "鹰派意外（数据超预期/加息概率上升）",
+        "impact": "利空BTC，关注支撑位是否失守"
+      },
+      {
+        "event": "鸽派意外（数据不及预期/降息概率上升）",
+        "impact": "利多BTC，关注阻力位突破"
+      },
+      {
+        "event": "油价暴涨",
+        "impact": "通胀尾部风险上升→减仓规则"
+      },
+      {
+        "event": "油价暴跌",
+        "impact": "通胀预期降温→利好风险资产"
+      },
+      {
+        "event": "地缘升级",
+        "impact": "避险情绪→加密可能遭双杀"
+      }
+    ],
+    "action_triggers": {
+      "btc_daily_drop_pct": 8,
+      "wti_price_usd": 88,
+      "nasdaq_daily_drop_pct": 3,
+      "weekly_loss_pct": 10
+    }
+  },
+  "output_format_requirements": {
+    "description": "输出格式12项要求（2026-08-07策略大转向同步：做空盈亏比门槛、max_positions）",
+    "rules": [
+      "1. 必须先给出最终结论（1-2句话说明今日推荐，含做空候选、稳仓门槛状态）",
+      "2. 按模块顺序完整展示：0→0.5→0.6→1→1.5→1.6→1.7→2-4→5→2.5→6→7→8→9→10→11",
+      "3. 所有价格/成交量/OI/资金费率必须标注数据来源和时间（精确到分钟）",
+      "4. 9步仓位计算必须逐步展示，不得合并，第⑥步÷20杠杆",
+      "5. 自检清单必须列出所有40项状态（✅/❌/⚠️），12-16项必须展示实际计算数值",
+      "6. 稳仓门槛展示：required_items=ma+volume 必须AND；OR列(rr/三周期共振/K线)至少1项通过",
+      "7. 稳仓止损必须显示真实ATR(14)和1.5x ATR(14)字样",
+      "8. 最终给出可执行操作表（币种/方向/权重/入场/止损/目标1/目标2/保证金），稳仓门槛未通过时必须标注'门槛未通过，保留额度'，max_positions≤2",
+      "9. 如果没有≥6.5分的爆发仓，必须明确说明'今日保留爆发仓额度，不强行交易'（v4.1统一6.5分门槛）",
+      "10. 必须诚实标注数据缺失，不得编造数据；无法获取K线/API数据时直接标记❌而不是估算",
+      "11. ETH和BTC即使不在扫描Top列表中，也必须单独调用Bitget ticker API拉取价格、24h量、OI、资金费率4项实时值，严禁使用历史硬编码",
+      "12. 做空推荐必须同时满足：评分≥6.5 + 期望值>0 + 盈亏比≥3:1（三项全满足才推荐，原5:1→3:1）"
+    ]
+  },
+  "important_constraints": {
+    "description": "重要约束8项（2026-08-07策略大转向同步）",
+    "rules": [
+      "1. 所有价格、数据必须来自当日实时互联网检索+Bitget API，严禁臆测或使用过期数据",
+      "2. ETH/BTC即使不在扫描Top列表中，也必须单独调用Bitget ticker API拉取实时数据（禁止硬编码$1,859等历史值）",
+      "3. 稳仓ETH进场门槛：required_items(ma_breakthrough + volume_amplified)必须AND + OR列(rr_ratio_3to1 / 三周期共振 / K线形状)至少1项通过",
+      "4. 做空推荐必须同时满足：评分≥6.5 + 期望值>0 + 盈亏比≥3:1（原5:1下调）",
+      "5. 建议中的具体价格需在实盘K线上二次确认",
+      "6. 自检40项必须逐项打勾（✅/❌/⚠️），12-16项展示实际计算数值",
+      "7. 这是交易决策参考，非投资建议，文末标注风险提示",
+      "8. 若当日无重要宏观数据，聚焦加密市场技术面与资金面变化，仍给出操作建议"
+    ]
+  },
+  "files": {
+    "report_generator": "v35_daily_report.py",
+    "scanner": "bitget_scan.py",
+    "scorer": "bitget_v35_score.py",
+    "pipeline": "run_daily_v35.py",
+    "config": "v35_config.json"
+  }
+}
