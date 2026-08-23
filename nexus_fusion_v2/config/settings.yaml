@@ -1,0 +1,86 @@
+# Nexus Fusion v2.0 — 融合配置
+# 合并三市场 v4.1 + Nexus 原始系统
+
+system:
+  name: "Nexus Fusion Trading System v2.0"
+  mode: "paper"  # paper / live
+  interval: 60   # 主循环间隔(秒)
+  initial_capital: 10000
+
+exchange:
+  name: "binance"  # binance / okx / bybit
+  options:
+    defaultType: "swap"
+
+data:
+  timeframes: ["5m", "15m", "1h", "4h", "1d"]
+  max_candles: 500
+  # 三市场宏观数据源
+  macro_sources:
+    yahoo_finance: true
+    coingecko: true
+    alternative_me_fng: true
+    binance_public: true
+    sina_finance: true  # 新浪行情(国内优先)
+
+# ─── 杠杆分级 (Nexus) ───────────────────────────────────
+leverage:
+  btc_eth_max: 10
+  altcoin_max: 5
+  absolute_redline: 35
+  high_volatility_threshold: 0.10
+  high_vol_btc_eth: 5
+  high_vol_altcoin: 3
+
+# ─── 止损配置 (融合) ─────────────────────────────────────
+stop_loss:
+  max_loss_per_trade: 0.10      # Nexus: 单笔最大亏损10%
+  max_daily_losses: 3           # Nexus: 当日连续止损3次停手
+  # 三市场 v4.1 风控参数
+  daily_risk_cap_pct: 6.0       # 日风险上限6%
+  total_margin_cap_pct: 10.0    # 总保证金上限10%
+  single_position_margin_cap_pct: 5.0  # 单笔保证金上限5%
+  leverage_fixed: 20            # 固定杠杆(三市场风格)
+  fee_rate_total_pct: 0.0012    # 总手续费率
+  net_rr_min: 3.0               # 净盈亏比最低3:1
+  net_rr_sideways: 2.0          # 震荡市净盈亏比2:1
+
+# ─── 信号阈值 (融合) ─────────────────────────────────────
+signal:
+  strong_buy_threshold: 4      # Nexus 五维评分
+  buy_threshold: 2
+  weak_buy_threshold: 0
+  unified_score_threshold: 6.5  # 三市场统一评分门槛
+
+# ─── 仓位权重 (三市场 v4.1) ──────────────────────────────
+stable:
+  weight: 0.30       # 稳仓30%
+  win_rate_assumption: 0.55
+
+breakout:
+  weight: 0.70       # 爆发仓70%
+  win_rate_assumption: 0.40
+
+short:
+  win_rate_assumption: 0.45
+
+# ─── 每日限制 (三市场 v4.1) ──────────────────────────────
+risk:
+  max_daily_trades: 4
+  cooldown_minutes: 15
+  circuit_breaker_daily_loss_pct: 6.0   # 日亏损>6%触发熔断
+  circuit_breaker_weekly_loss_pct: 10.0  # 周回撤>10%触发熔断
+  blacklist_duration_hours: 72           # 动态黑名单72h
+  false_breakout_lock_hours: 24          # 假突破锁定24h
+
+# ─── 通知渠道 (融合) ─────────────────────────────────────
+notification:
+  feishu_webhook: ""        # 飞书Webhook
+  telegram_bot_token: ""    # Telegram Bot Token
+  telegram_chat_id: ""      # Telegram Chat ID
+  serverchan_key: ""        # Server酱(微信推送)
+
+# ─── Web面板 ───────────────────────────────────────────
+web:
+  host: "0.0.0.0"
+  port: 8080

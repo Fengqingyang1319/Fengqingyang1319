@@ -1,0 +1,72 @@
+# 交易对配置
+symbols:
+  # 主流币 (BTC/ETH)
+  primary:
+    - symbol: "BTC/USDT"
+      name: "Bitcoin"
+      leverage: 10
+      min_notional: 10
+    - symbol: "ETH/USDT"
+      name: "Ethereum"
+      leverage: 10
+      min_notional: 10
+
+  # 山寨币
+  altcoins:
+    - symbol: "SOL/USDT"
+      name: "Solana"
+      leverage: 5
+      min_notional: 10
+    - symbol: "DOGE/USDT"
+      name: "Dogecoin"
+      leverage: 5
+      min_notional: 10
+    - symbol: "AVAX/USDT"
+      name: "Avalanche"
+      leverage: 5
+      min_notional: 10
+    - symbol: "LINK/USDT"
+      name: "Chainlink"
+      leverage: 5
+      min_notional: 10
+    - symbol: "ARB/USDT"
+      name: "Arbitrum"
+      leverage: 5
+      min_notional: 10
+    - symbol: "OP/USDT"
+      name: "Optimism"
+      leverage: 5
+      min_notional: 10
+    - symbol: "INJ/USDT"
+      name: "Injective"
+      leverage: 5
+      min_notional: 10
+    - symbol: "SUI/USDT"
+      name: "Sui"
+      leverage: 5
+      min_notional: 10
+    - symbol: "APT/USDT"
+      name: "Aptos"
+      leverage: 5
+      min_notional: 10
+    - symbol: "MATIC/USDT"
+      name: "Polygon"
+      leverage: 5
+      min_notional: 10
+
+  # 宏观市场参考 (三市场分析)
+  macro_indices:
+    us_stocks:
+      - "^GSPC"    # S&P 500
+      - "^IXIC"    # NASDAQ
+      - "^DJI"     # Dow Jones
+      - "^RUT"     # Russell 2000
+    commodities:
+      - "GC=F"     # COMEX 黄金期货
+      - "XAUUSD=X" # 现货黄金
+      - "CL=F"     # WTI 原油
+      - "DX-Y.NYB" # 美元指数 DXY
+    crypto_benchmark:
+      - "BTC"
+      - "ETH"
+      - "SOL"
