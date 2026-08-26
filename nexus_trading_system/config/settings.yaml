@@ -1,0 +1,98 @@
+# 涅克萨斯融合交易系统 - 全局配置
+# NEXUS AUTO TRADING SYSTEM - Global Settings
+
+system:
+  name: "Nexus Fusion Trading System"
+  version: "1.0.0"
+  mode: "paper"  # paper / live
+  log_level: "INFO"
+
+# 交易所配置
+exchange:
+  name: "binance"  # binance / okx / bybit
+  testnet: true
+  api_key: ""
+  api_secret: ""
+  password: ""
+
+# 市场数据配置
+data:
+  # K线周期 (分钟)
+  timeframes: ["1m", "5m", "15m", "1h", "4h", "1d"]
+  # 主交易周期
+  primary_tf: "15m"
+  # 趋势判定周期
+  trend_tf: "4h"
+  # 方向判定周期
+  direction_tfs: ["1d", "4h", "1h"]
+  # 缓存 K 线数量
+  max_candles: 500
+  # Top100 涨跌幅轮询间隔 (秒)
+  top100_poll_interval: 300
+  # WebSocket 重连间隔 (秒)
+  ws_reconnect_interval: 5
+
+# 技术指标参数
+indicators:
+  ema_period: 21
+  adx_period: 14
+  adx_threshold: 25
+  atr_period: 14
+  rsi_period: 14
+  rsi_overbought: 70
+  rsi_oversold: 30
+  bb_period: 20
+  bb_std: 2.0
+
+# 情绪闸门参数
+sentiment:
+  btc_best_threshold: 0.02    # BTC涨幅 >= 2%
+  btc_neutral_threshold: 0.01 # BTC涨幅 >= 1%
+  top100_best_threshold: 0.05  # Top100涨幅比例 >= 5%
+  top100_neutral_threshold: 0.03  # Top100涨幅比例 >= 3%
+
+# 信号引擎参数
+signal:
+  strong_buy_threshold: 4
+  buy_threshold: 2
+  weak_buy_threshold: 0
+
+# 突破入场参数
+breakout_entry:
+  lookback_bars: 20
+  volume_multiplier: 1.5
+  dragon_candidates: 5
+  max_dragon: 1
+
+# 回调入场参数
+pullback_entry:
+  ema_deviation: 0.02  # EMA21 偏离 ±2%
+
+# 持仓管理参数
+position:
+  breakeven_threshold: 0.03  # 浮盈 3% 移保本单
+  take_profit_ratio: 0.5     # 止盈时平仓 50%
+  roll_profit_threshold: 0.20  # 滚仓浮盈阈值 20%
+  roll_max_ratio: 0.5        # 滚仓最大仓位比例
+  roll_adx_threshold: 30     # 滚仓 ADX 阈值
+
+# 止损参数
+stop_loss:
+  max_loss_per_trade: 0.10   # 单笔最大亏损 10%
+  max_daily_losses: 3        # 连续止损 3 次停手
+
+# 杠杆参数
+leverage:
+  btc_eth_max: 10
+  altcoin_max: 5
+  absolute_redline: 35
+  high_volatility_threshold: 0.10  # 日振幅 > 10%
+  high_vol_btc_eth: 5              # 高波动时 BTC/ETH 杠杆
+  high_vol_altcoin: 3              # 高波动时山寨币杠杆
+
+# 通知配置
+notify:
+  enabled: true
+  lark_webhook: ""
+  telegram_bot_token: ""
+  telegram_chat_id: ""

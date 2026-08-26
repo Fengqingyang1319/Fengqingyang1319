@@ -1,0 +1,25 @@
+{
+  "generated_at": "2026-08-07T08:02:24.761578",
+  "equity": 1673.49247545,
+  "threshold_3pct": 50.2,
+  "symbols": [
+    {
+      "symbol": "CYSUSDT",
+      "consecutive_losses": 5,
+      "total_loss": 76.94,
+      "loss_pct_of_equity": 4.6,
+      "lock_until": "2026-08-10T08:02:24.761539",
+      "lock_hours": 72,
+      "reason": "5笔连续亏损，合计-$76.94（权益4.6%）"
+    },
+    {
+      "symbol": "BLESSUSDT",
+      "consecutive_losses": 9,
+      "total_loss": 15.14,
+      "loss_pct_of_equity": 0.9,
+      "lock_until": "2026-08-09T08:02:24.761569",
+      "lock_hours": 48,
+      "reason": "9笔连续亏损，合计-$15.14（权益0.9%）"
+    }
+  ]
+}

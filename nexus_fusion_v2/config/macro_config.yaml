@@ -1,0 +1,72 @@
+# 三市场宏观分析配置 (来自三市场 v4.1)
+
+macro_analysis:
+  # 数据源优先级
+  data_source_priority:
+    us_stocks: ["sina", "yahoo"]      # 新浪优先(国内), Yahoo备选
+    commodities: ["sina", "yahoo"]     # 新浪优先, Yahoo备选
+    crypto: ["binance", "coingecko"]  # Binance优先, CoinGecko备选
+    sentiment: ["alternative_me"]      # FNG
+
+  # 美股指数配置
+  us_indices:
+    sina_codes:
+      gb_inx: "^GSPC"
+      gb_ixic: "^IXIC"
+      gb_dji: "^DJI"
+      gb_rut: "^RUT"
+    yahoo_symbols:
+      - "^GSPC"
+      - "^IXIC"
+      - "^DJI"
+      - "^RUT"
+
+  # 美股个股池 (扩展扫描)
+  us_stocks_pool:
+    sina_codes:
+      gb_nvda: "NVDA"
+      gb_tsla: "TSLA"
+      gb_meta: "META"
+      gb_aapl: "AAPL"
+      gb_goog: "GOOG"
+      gb_amzn: "AMZN"
+      gb_msft: "MSFT"
+      gb_amd: "AMD"
+      gb_avgo: "AVGO"
+      gb_mu: "MU"
+      gb_pltr: "PLTR"
+      gb_coin: "COIN"
+
+  # 大宗商品
+  commodities:
+    sina_codes:
+      hf_GC: "COMEX黄金期货"
+      hf_XAU: "现货黄金"
+      hf_CL: "WTI原油"
+      DINIW: "美元指数DXY"
+
+  # 加密货币
+  crypto_ids:
+    coingecko: ["bitcoin", "ethereum", "solana"]
+    binance_symbols: ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
+
+  # FNG 恐惧贪婪指数分层
+  fng_bands:
+    extreme_fear: { max: 25, score: 1.5, label: "极度恐惧" }
+    fear: { max: 45, score: 1.2, label: "恐惧" }
+    neutral: { max: 55, score: 0.8, label: "中性" }
+    greed: { max: 75, score: 0.4, label: "贪婪" }
+    extreme_greed: { max: 100, score: -0.2, label: "极度贪婪" }
+
+  # 宏观评分权重 (融合到五维信号引擎)
+  macro_weights:
+    us_stocks: 0.35     # 美股占比35%
+    gold: 0.30          # 黄金占比30%
+    crypto: 0.35        # 加密占比35%
+
+  # 宏观评分→信号分映射
+  macro_to_signal:
+    bull_threshold: 7.0       # >7分 → +2
+    bull_lean_threshold: 5.5   # >5.5 → +1
+    sideways_threshold: 3.5    # >3.5 → 0
+    bear_lean_below: 3.5       # <3.5 → -1

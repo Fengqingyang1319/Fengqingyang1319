@@ -1,0 +1,21 @@
+[
+  {
+    "symbol": "SPCX",
+    "market": "us_stocks",
+    "direction": "LONG",
+    "rank": 99,
+    "score": 7.0,
+    "entry_price_low": 130.0,
+    "entry_price_high": 135.0,
+    "sl_price": 122.0,
+    "tp1_price": 160.0,
+    "tp2_price": 190.0,
+    "tp3_price": 225.0,
+    "entry_range_display": "$130.00 ~ $135.00",
+    "sl_display": "$122.00",
+    "tp1_display": "$160.00",
+    "tp2_display": "$190.00",
+    "tp3_display": "$225.00",
+    "note": "SpaceX IPO后首轮解禁反弹，$135=IPO价+Fibonacci 0.236关键阻力。突破回踩不破入场，SL=$122(低于$124支撑)，TP1=$160(Argus目标)，TP2=$190(Dan Ives目标)，TP3=$225(历史高点区域)"
+  }
+]

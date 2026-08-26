@@ -1,0 +1,56 @@
+# 涅克萨斯融合交易系统 - 交易对配置
+# NEXUS AUTO TRADING SYSTEM - Trading Symbols Configuration
+
+# BTC/ETH 主流币种
+majors:
+  - symbol: "BTC/USDT"
+    type: "linear"
+    max_leverage: 10
+    min_notional: 5.0
+  - symbol: "ETH/USDT"
+    type: "linear"
+    max_leverage: 10
+    min_notional: 5.0
+
+# 山寨币
+altcoins:
+  - symbol: "SOL/USDT"
+    type: "linear"
+    max_leverage: 5
+    min_notional: 5.0
+  - symbol: "BNB/USDT"
+    type: "linear"
+    max_leverage: 5
+    min_notional: 5.0
+  - symbol: "XRP/USDT"
+    type: "linear"
+    max_leverage: 5
+    min_notional: 5.0
+  - symbol: "ADA/USDT"
+    type: "linear"
+    max_leverage: 5
+    min_notional: 5.0
+  - symbol: "DOGE/USDT"
+    type: "linear"
+    max_leverage: 5
+    min_notional: 5.0
+  - symbol: "AVAX/USDT"
+    type: "linear"
+    max_leverage: 5
+    min_notional: 5.0
+  - symbol: "DOT/USDT"
+    type: "linear"
+    max_leverage: 5
+    min_notional: 5.0
+  - symbol: "LINK/USDT"
+    type: "linear"
+    max_leverage: 5
+    min_notional: 5.0
+  - symbol: "MATIC/USDT"
+    type: "linear"
+    max_leverage: 5
+    min_notional: 5.0
+  - symbol: "UNI/USDT"
+    type: "linear"
+    max_leverage: 5
+    min_notional: 5.0

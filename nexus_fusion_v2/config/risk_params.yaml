@@ -1,0 +1,58 @@
+# 风控参数 (融合)
+
+capital:
+  total_portions: 5              # 本金分份(Nexus)
+  position_ratio: 0.33          # 每份仓位比例(Nexus)
+  strong_signal_multiplier: 1.5  # 强信号加仓(Nexus)
+  weak_signal_multiplier: 0.5   # 弱信号减仓(Nexus)
+  # 三市场资金管理
+  withdrawal_trigger_multiplier: 3.0  # 3倍提现
+  withdrawal_portion: 0.5             # 提现50%
+  auto_recharge_on_loss: true         # 亏完自动充下一份
+
+symbols:
+  btc_eth:
+    - "BTC/USDT"
+    - "ETH/USDT"
+  altcoin:
+    - "SOL/USDT"
+    - "DOGE/USDT"
+    - "AVAX/USDT"
+    - "LINK/USDT"
+    - "MATIC/USDT"
+    - "ARB/USDT"
+    - "OP/USDT"
+    - "INJ/USDT"
+    - "SUI/USDT"
+    - "APT/USDT"
+
+# 持仓管理 (融合)
+position_management:
+  # Nexus 三段式止盈
+  stage_1_tp_pct: 0.03        # 第一段止盈3%
+  stage_1_close_ratio: 0.50   # 平50%
+  stage_2_tp_pct: 0.06        # 第二段止盈6%
+  stage_2_close_ratio: 0.30   # 平30%
+  # 第三段移动止盈(SMA20)
+  stage_3_trailing_sma: 20
+  stage_3_close_ratio: 0.20   # 剩余20%
+  # 保本单
+  breakeven_trigger_pct: 0.03  # 盈利3%后设保本单
+  # 滚仓
+  roll_position_on_tp1: true   # TP1后可滚仓加码
+
+# 熔断状态
+circuit_breaker:
+  enabled: true
+  daily_loss_threshold_pct: 6.0
+  weekly_drawdown_threshold_pct: 10.0
+  cooldown_hours: 24
+  state_file: "logs/circuit_breaker_state.json"
+
+# 黑名单
+blacklist:
+  permanent: []                # 永久黑名单
+  dynamic_duration_hours: 72   # 动态黑名单持续时间
+  false_breakout_hours: 24     # 假突破锁定时间
+  state_file: "logs/blacklist.json"
+  locklist_file: "logs/defense_locklist.json"

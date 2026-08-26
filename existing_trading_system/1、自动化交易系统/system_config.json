@@ -1,0 +1,72 @@
+{
+  "_meta": {
+    "name": "全自动交易系统运行配置",
+    "version": "1.0",
+    "updated": "2026-08-08",
+    "description": "用户确认的5项决策落地配置：DRY-RUN日期、实盘切换日、$2000阈值、标的优先级、Server酱告警"
+  },
+  "trading_mode": {
+    "dry_run_until": "2026-08-11",
+    "live_start_date": "2026-08-11",
+    "description": "8/8-8/10 DRY-RUN模拟3天，8/11自动切LIVE实盘",
+    "current_mode_logic": "if today < live_start_date → DRY-RUN; else → LIVE"
+  },
+  "position_threshold": {
+    "drawdown_single_margin_cap_pct": 0.08,
+    "normal_single_margin_cap_pct": 0.05,
+    "switch_equity_threshold": 2000.0,
+    "description": "权益≤$2000时单仓8%(回撤保护)；权益>$2000时切回5%"
+  },
+  "day1_target_priority": {
+    "description": "熔断解除后Day1首笔标的优先级（用户确认）",
+    "priority_order": [
+      "XAUUSDT",
+      "ETHUSDT",
+      "BEUSDT"
+    ],
+    "priority_labels": [
+      "XAU(稳仓多)",
+      "ETH(稳仓多)",
+      "BE(爆发仓多)"
+    ],
+    "rule": "熔断解除后首日按此顺序评估开仓，前一个未通过规则引擎才评估下一个"
+  },
+  "notification": {
+    "enabled": true,
+    "channel": "serverchan",
+    "sendkey": "SCT392971Tkzycj0szvZHFMKcG05jmf0HI",
+    "sendkey_placeholder": "在此填入Server酱SendKey（格式SCT开头），或通过环境变量 SERVERCHAN_SENDKEY 设置",
+    "api_url": "https://sctapi.ftqq.com/{sendkey}.send",
+    "alert_levels": [
+      "CRITICAL",
+      "WARNING"
+    ],
+    "alert_events": [
+      "circuit_breaker_triggered",
+      "position_margin_exceeded",
+      "stoploss_approaching",
+      "continuous_3_loss",
+      "tail_hedge_triggered",
+      "daily_report_generated",
+      "target_achieved"
+    ],
+    "quiet_hours": {
+      "start": "01:00",
+      "end": "07:00",
+      "description": "凌晨1-7点只推CRITICAL级别，WARNING静默"
+    }
+  },
+  "schedule": {
+    "T1_time": "08:00",
+    "T1_desc": "亚洲盘每日报告",
+    "T1_command": "python3 /Users/elonemusk/Desktop/自动化交易系统/run_daily_v41.py",
+    "T2_time": "20:00",
+    "T2_desc": "欧美盘报告+信号执行",
+    "T2_command": "python3 /Users/elonemusk/Desktop/自动化交易系统/run_daily_v41.py",
+    "T3_command": "python3 -m auto_trading.main hourly",
+    "T3_interval_hours": 1,
+    "T4_command": "nohup python3 /Users/elonemusk/Desktop/自动化交易系统/price_monitor.py > /Users/elonemusk/Desktop/自动化交易系统/logs/price_monitor.log 2>&1 &",
+    "T4_desc": "7×24盯盘守护进程",
+    "timezone": "Asia/Shanghai"
+  }
+}

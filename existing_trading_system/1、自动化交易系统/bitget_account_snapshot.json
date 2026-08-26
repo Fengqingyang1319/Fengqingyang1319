@@ -1,0 +1,71 @@
+{
+  "timestamp": "2026-08-09T23:35:21.385878",
+  "config": {
+    "product_type": "USDT-FUTURES",
+    "margin_mode": "isolated"
+  },
+  "balance": [],
+  "positions": [],
+  "pending_orders": [],
+  "history_positions_7d": [],
+  "history_stats_7d": {
+    "total_records": 0,
+    "close_records": 0,
+    "total_pnl": 0.0,
+    "total_fee": 0.0,
+    "net_pnl": 0.0,
+    "win_count": 0,
+    "lose_count": 0,
+    "win_rate": 0
+  },
+  "fills_7d": [],
+  "status": "ok",
+  "history_7d_stats": {
+    "total_records": 0,
+    "close_records": 0,
+    "total_pnl": 0.0,
+    "total_fee": 0.0,
+    "net_pnl": 0.0,
+    "win_count": 0,
+    "lose_count": 0,
+    "win_rate": 0
+  },
+  "defense_stoploss": {
+    "records": [],
+    "alerts": [],
+    "summary": {
+      "pass": 0,
+      "warn": 0,
+      "fail": 0
+    }
+  },
+  "defense_overalloc": {
+    "level": "OK",
+    "b1_current_over": [],
+    "b2_history_over": [],
+    "b2_history_count": 0,
+    "b2_history_loss": 0.0,
+    "b2_serious_count": 0,
+    "b3_locked_symbols": [],
+    "b3_lock_hours": 72,
+    "thresholds": {
+      "max_single_margin": 200.0,
+      "b1_fail_usd": 200.0,
+      "b1_fail_cap_pct": 0.1,
+      "stable_risk_usd": 60.0,
+      "breakout_risk_usd": 140.0,
+      "b3_min_consecutive": 3
+    },
+    "alerts": []
+  },
+  "defense_leverage": {
+    "records": [],
+    "alerts": [],
+    "summary": {
+      "pass": 0,
+      "warn": 0,
+      "fail": 0
+    },
+    "source": "P2-1杠杆偏离度检查(automation_defenses.leverage_deviation_check)"
+  }
+}
